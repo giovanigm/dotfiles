@@ -117,9 +117,8 @@ if [[ -n "$class_norm" ]]; then
       }')"
     [[ "$media_class" == "Stream/Output/Audio" ]] || continue
     # Authoritative PID match first: the focused window's own process owns the
-    # stream, which covers apps whose stream names share nothing with the
-    # window class (e.g. Azahar's "Azahar Output" under the Dekui frontend,
-    # window class "io.github.tgacquin.dekui").
+    # stream, which covers apps whose stream names never match the window
+    # class.
     match=0
     stream_pid="$(printf '%s\n' "$props" | awk -F' = ' '
       /^[[:space:]]*\*?[[:space:]]*application.process.id[[:space:]]*=/ {
