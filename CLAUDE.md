@@ -39,42 +39,41 @@ There are no tests, no linting, no build step — this is purely configuration f
 | `configurations/boot.nix` | GRUB + Windows 11 dual-boot (manual chainload entry on separate ESP) |
 | `configurations/networking.nix` | Hostname + NetworkManager |
 | `configurations/locale.nix` | Timezone, locale/i18n, keyboard layout, Fcitx5 input method |
-| `configurations/desktop.nix` | SDDM + Hyprland (UWSM), xdg-portal, env vars, GPU wait |
+| `configurations/desktop.nix` | greetd + Dux Greeter (`services.displayManager.dux-greeter`, formerly `dms-greeter`) + Hyprland (UWSM), xdg-portal, env vars, GPU wait |
 | `configurations/drm-debug.nix` | Logs DRM connector statuses to `/var/log/drm-connectors.log` at boot + hotplug events to journal (tag `drm-hotplug`) — makes blind boots self-diagnosing |
 | `configurations/nvidia.nix` | NVIDIA RTX 3080: proprietary driver, closed kernel module, modesetting, power mgmt. kernelParams carry the HDMI TV fixes: `RMConnectToAudio=1` (audio ELD), `hdmi_deepcolor=0` + `disable_hdmi_frl=1` (video sync) — see Known quirks |
-| `configurations/audio.nix` | PipeWire (ALSA, PulseAudio, JACK, WirePlumber) + `nvidia-hdmi-profile` user service (forces `output:hdmi-stereo` on the NVIDIA card each boot; WP 0.5.14 never selects it) |
-| `configurations/sunshine.nix` | Sunshine (Moonlight/Artemis game stream host) capturing a Hyprland headless output as a virtual display; `sunshine-headless` user service creates `SUNSHINE-1` before Sunshine starts; helper in `scripts/sunshine-virtual-display.sh` — see Known quirks |
+| `configurations/audio.nix` | PipeWire (ALSA, PulseAudio, WirePlumber; no JACK — `jack.enable` was deprecated/removed in 26.11, JACK clients would use `pw-jack`) + `nvidia-hdmi-profile` user service (forces `output:hdmi-stereo` on the NVIDIA card each boot; WP 0.5.14 never selects it) |
+| `configurations/sunshine.nix` | Sunshine (Moonlight/Artemis game stream host) capturing a Hyprland headless output as a virtual display; `sunshine-headless` user service writes `sunshine.conf` before Sunshine starts (`SUNSHINE-1` is created per stream by the helper); helper in `scripts/sunshine-virtual-display.sh` — see Known quirks |
+| `configurations/fans.nix` | IT8689E fan control via `boot.kernelPackages.it87` (nixpkgs 26.11 ships the rev with IT8689 MMIO — no local override) + `fan-quiet` service (`pwmN_enable=1`) |
 | `configurations/docker.nix` | Docker daemon with weekly auto-prune |
 | `configurations/filesystems.nix` | NTFS driver (ntfs3 + ntfs-3g), udisks2, gvfs, polkit rules |
 | `configurations/fonts.nix` | Font packages (JetBrains Mono Nerd Font) |
 | `configurations/packages/apps.nix` | Global GUI apps, media/gaming, desktop environment, Zen Browser |
-| `configurations/packages/dev.nix` | Global editor + dev/DB tools, Android CLI |
+| `configurations/packages/dev.nix` | Global editor + dev/DB tools, Android CLI (pinned to a versioned download URL — `.../cli/latest/...` is mutable and breaks the fixed hash) |
 | `configurations/packages/sdks.nix` | Global runtimes + package managers (Python, Node, Go, Flutter, pnpm) |
 | `configurations/packages/cli.nix` | Global core CLI utilities + system monitoring |
 | `configurations/printing.nix` | CUPS printing |
 | `configurations/users.nix` | User account (giovani), groups, shell, password |
 | `configurations/programs.nix` | Git, Direnv, Firefox, Zsh (Oh My Zsh, autosuggestions, syntax highlighting) |
-| `configurations/system.nix` | Nixpkgs config, hyprpolkitagent + quickshell user services, impermanence tmpfiles |
+| `configurations/system.nix` | Nixpkgs config (`allowUnfree`, `permittedInsecurePackages`), `hyprpolkitagent` user service, Sushi env via `systemd.user.settings.Manager.DefaultEnvironment` (`extraConfig` was removed in 26.11), impermanence tmpfiles |
 | `hardware-configuration.nix` | Filesystem layout: tmpfs root (`/`), `/persist` (ext4), bind mounts for `/nix` and `/home`, ESP for `/boot` |
 | `persistence.nix` | Impermanence module: which directories/files persist across tmpfs wipes |
 | `home.nix` | Home Manager user config for `giovani`. Imports `home/sdks.nix` (Go + uv module configs). All packages are now system-wide in `configurations/packages/*` |
 
-**Flake inputs**: `nixpkgs` (nixos-26.05), `nixpkgs-master` (unfree), `impermanence`, `home-manager` (follows nixpkgs).
+**Flake inputs**: `nixpkgs` (nixos-26.11), `nixpkgs-master` (unfree), `impermanence`, `home-manager` (release-26.11, follows nixpkgs), `dms` → `github:duxlabs-dev/dux-shell` (Dux Shell, formerly DankMaterialShell; input name kept as `dms`, still exports `homeModules.dank-material-shell`), `zen-browser`, `distro-grub-themes`.
 
-**Key system details**: Dual-boot with Windows 11 (separate ESP, manual GRUB chainload entry, older generations in a submenu), NVIDIA RTX 3080 with proprietary driver + closed kernel module + modesetting, SDDM + Hyprland (UWSM launcher).
+**Key system details**: NixOS 26.11 (Zokor); `stateVersion` (NixOS + HM) intentionally stays `26.05` — never bump it for a channel upgrade. Dual-boot with Windows 11 (separate ESP, manual GRUB chainload entry, older generations in a submenu), NVIDIA RTX 3080 with proprietary driver + closed kernel module + modesetting, greetd + Dux Greeter + Hyprland (UWSM launcher).
 
 ### Dotfiles (`make deploy`)
 
-The `Makefile` symlinks `.zshrc` to `~/.zshrc`, `.XCompose` to `~/.XCompose`, `.claude/statusline.sh` to `~/.claude/statusline.sh`, iterates over `.local/bin/*` to create per-file symlinks in `~/.local/bin/`, and iterates over `.config/*` to create symlinks in `~/.config/` (with a special case: `DankMaterialShell` would only ever deploy its `plugins/*` individually, since the DMS config dir is DMS-owned). Each subdirectory is a standalone app config:
+The `Makefile` symlinks `.zshrc` to `~/.zshrc`, `.XCompose` to `~/.XCompose`, `.claude/statusline.sh` to `~/.claude/statusline.sh`, iterates over `.local/bin/*` to create per-file symlinks in `~/.local/bin/`, and iterates over `.config/*` to create symlinks in `~/.config/` (with a special case: the DMS-owned config dir is skipped and only its `plugins/*` linked individually; DMS 2.x now owns `~/.config/dms` and migrates/links the legacy `~/.config/DankMaterialShell`, so the Makefile special case still names the legacy dir — extend it to `dms` if a `.config/dms` dir is ever added to the repo). Each subdirectory is a standalone app config:
 
 - **`.local/bin/set-wallpaper`** — Unified wallpaper manager. Sets images via awww, videos via mpvpaper, or picks random images from a directory. `--next` cycles wallpapers, `--last` reapplies the last wallpaper (used on Hyprland login and lock/unlock), `--suspend`/`--resume` handle the screen-lock lifecycle (fixes mpvpaper freezing after lock/unlock).
 - **`.local/bin/disk-report`** — Disk usage analysis. No args: system overview (df on key mounts, largest dirs under `/persist` and `/mnt/emuladores`, `/nix/store` size + `nix-collect-garbage --dry-run`, biggest files). With `[-d N] [-n N] <dir>`: total + largest entries of a directory. One `/persist` walk counts everything once since `/home` and `/nix` are binds of dirs inside it; probes `/mnt/emuladores` without triggering its automount.
 - **`.config/nvim/`** — Neovim with lazy.nvim. `init.lua` bootstraps lazy.nvim then loads `vim-options`, plugin specs, `autocmds`, and `mappings`. Plugins are split under `lua/plugins/` (one file per plugin/concern). Has a VSCode compatibility layer at the top of `init.lua` for Clojure/Calva workflows.
-- **`.config/hypr/`** — Hyprland compositor. `hyprland.lua` is the main config (Lua API). Requires `catppuccin-mocha.lua` for the color palette. Scripts in `scripts/`: `focus-or-launch.sh` (launch or focus+maximize an app), `toggle-desktop.sh`, `monitor-brightness.sh`, `focused-volume.sh` (SUPER+volume keys adjust the focused window's PipeWire playback streams in 5% steps, capped at the master volume; shows DMS toast OSD feedback; falls back to DMS global volume when the app has no streams), `force-quit.sh` (SUPER+SHIFT+W — SIGKILL the focused window's process; with a class argument kills all windows of that class; falls back to a close request when the window has no killable PID; DMS toast feedback), `reload-dms.sh` (SUPER+A, restarts the bar service).
-- **`.config/quickshell/`** — Status bar (Quickshell QML). `shell.qml` is the entry point (one `Bar` per monitor via `Variants`); `bar.qml` holds the layout; `theme.qml` is a `pragma Singleton` palette; `sysinfo.qml` polls `scripts/sysinfo.sh` (JSON: CPU, temp, RAM, disk, network bitrates) every 2s; `hyprstate.qml` tracks the Hyprland submap; widgets live in `Widget*.qml` files (workspaces, CPU, temp, RAM, disk, network, audio in/out, PipeWire visualizer, clock). Started by the `quickshell.service` UWSM user service (`nixos/configurations/system.nix`); hot-reloads on save.
+- **`.config/hypr/`** — Hyprland compositor. `hyprland.lua` is the main config (Lua API). Requires `catppuccin-mocha.lua` for the color palette (ARGB numbers — see Known quirks). `dms/` holds files generated at runtime by Dux Shell 2.x (`colors`, `cursor`, `input`, `layout`, `outputs`, `windowrules`); `hyprland.lua` requires `dms.colors`, `dms.layout`, `dms.outputs` after its own settings, so `layout.lua`'s gaps/rounding/blur passes override the values in `hyprland.lua` — adjust those via DMS Settings → Compositor, not by hand. Scripts in `scripts/`: `focus-or-launch.sh` (launch or focus+maximize an app), `toggle-desktop.sh`, `monitor-brightness.sh`, `focused-volume.sh` (SUPER+volume keys adjust the focused window's PipeWire playback streams in 5% steps, capped at the master volume; shows DMS toast OSD feedback; falls back to DMS global volume when the app has no streams), `force-quit.sh` (SUPER+SHIFT+W — SIGKILL the focused window's process; with a class argument kills all windows of that class; falls back to a close request when the window has no killable PID; DMS toast feedback), `reload-dms.sh` (SUPER+A, restarts the bar service).
 - **`.config/ghostty/`** — Terminal emulator. `config.ghostty` is the main config; `themes/` has Catppuccin variants.
 - **`.config/wezterm/`** — Legacy terminal config (maximized, Github Dark theme, font-size 16).
-- **`.config/mako/`** — Notification daemon. 5-second auto-dismiss, peach border on high urgency.
 - **`.config/yay/`** — AUR helper security hooks. Scans PKGBUILDs for dangerous patterns (curl | bash, rm -rf /, chmod 777), flags SKIP checksums, warns about unfamiliar source domains, and logs all installs.
 - **`.claude/statusline.sh`** — Claude Code statusline. Renders folder, git branch, model name, token usage, and credits in the terminal status bar. Catppuccin Mocha themed.
 - **`.XCompose`** — Compose table override so `'+c` produces `ç` on the us alt-intl layout (see Known quirks below). Loaded by fcitx5 via libxkbcommon.
@@ -87,6 +86,21 @@ The `Makefile` symlinks `.zshrc` to `~/.zshrc`, `.XCompose` to `~/.XCompose`, `.
 - Everything is themed with Catppuccin Mocha/Mauve
 
 ## Known quirks (survives reformats — do not regress)
+
+### Hyprland Lua colors are ARGB (`.config/hypr/catppuccin-mocha.lua`)
+
+Hyprland's color parser reads Lua numbers (and `0x...` strings) as **`0xAARRGGBB`**; only `"#rrggbbaa"` / `"rgba(rrggbbaa)"` strings are RGBA. The palette therefore stores ARGB numbers (`mauve = 0xffcba6f7`). Writing it as `0xRRGGBBAA` (e.g. `0xcba6f7ff`) makes the alpha byte become the red channel (`0xcba6f7ff` → A=cb, RGB=`a6f7ff`) and `active_border`/`inactive_border`/shadow render translucent blue/cyan. Verify with `hyprctl getoption general:col.active_border` (must print `ffcba6f7 ...`); a temporary flat color can be tested with `hyprctl eval 'hl.config({ general = { col = { active_border = "rgba(cba6f7ff)" } } })'` then `hyprctl reload`.
+
+### Hyprland 0.57 spring animations (`easy` curve in `hyprland.lua`)
+
+Springs ignore the animation `speed` field — timing depends only on `mass`/`stiffness`/`damping` (0.57 fixed the misspelled `dampening` to `damping`; the old key is still accepted). Hyprutils <= 0.13.x (NixOS 26.05) floored `dt` at 1/240 s per step while Hyprland ticks at >= 1 ms, so springs ran ~4x faster than wall-clock; hyprutils 0.14.x (26.11) integrates by real elapsed time. That is why the 0.57.2 example values (238.1191 / 24.21279333 -> ~0.65 s) feel much slower than the pre-upgrade 71.2633 / 15.8273644 (~1.03 s nominal but ~0.25 s perceived). `easy = { mass = 1, stiffness = 2500, damping = 100 }` (critically damped, ~0.27 s) restores the old feel. `windows`/`windowsIn`/`windowsMove` use `easy`; bezier leaves are unaffected. Tuning: `damping = 2*sqrt(stiffness)` is critical; higher stiffness = faster, lower damping relative to that = more bounce.
+
+### Dux Shell / DMS 2.x (flake input `dms`, greeter, generated hypr files)
+
+- DankMaterialShell was renamed Dux Labs / Dux Shell. Repo is `github:duxlabs-dev/dux-shell`; the flake input is still named `dms` and still exports `homeModules.dank-material-shell` with options under `programs.dank-material-shell` (`enableDynamicTheming`, `systemd.enable`). The binary and IPC stay `dms` / `dms ipc call ...`.
+- nixpkgs 26.11 renamed `services.displayManager.dms-greeter` to `dux-greeter` (old alias warns). Greeter user/cache remain `dms-greeter` / `/var/lib/dms-greeter` (`persistence.nix` relies on this). `configHome` copies both `~/.config/dms/*` and legacy `~/.config/DankMaterialShell/*`.
+- DMS 2.0 migrates `~/.config/DankMaterialShell` → `~/.config/dms` at startup and leaves a compatibility symlink at the old path.
+- DMS regenerates `~/.config/hypr/dms/*.lua` at runtime (`windowrules.lua` matches both `dev.duxlabs.shell` and `com.danklinux.dms`).
 
 ### Eden emulator wrapper (`nixos/configurations/packages/emulators.nix`)
 
