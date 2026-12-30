@@ -2,7 +2,7 @@
   description = "NixOS configuration with impermanence";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # Allow unfree packages via nixpkgs config
     nixpkgs-master.url = "github:NixOS/nixpkgs/master";
@@ -10,13 +10,15 @@
     impermanence.url = "github:nix-community/impermanence";
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # DankMaterialShell — all-in-one desktop shell (bar, launcher, lock, idle)
+    # Dux Shell (formerly DankMaterialShell) — all-in-one desktop shell
+    # (bar, launcher, lock, idle). Input name kept as `dms`; the flake still
+    # exports homeModules.dank-material-shell (options programs.dank-material-shell).
     dms = {
-      url = "github:AvengeMedia/DankMaterialShell";
+      url = "github:duxlabs-dev/dux-shell";
       inputs.nixpkgs.follows = "nixpkgs"; # its modules build dms-shell with the caller's pkgs
     };
 

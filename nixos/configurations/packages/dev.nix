@@ -18,13 +18,16 @@
     heroku
     jdk21
 
-    # Android CLI (agent-first CLI for Android development)
+    # Android CLI (agent-first CLI for Android development).
+    # Versioned URL (not .../cli/latest/...) — `latest` is mutable and breaks
+    # the fixed hash whenever Google ships a new build. Bump version+hash
+    # together from https://developer.android.com/tools/agents/android-cli/release-notes.
     (stdenvNoCC.mkDerivation {
       pname = "android-cli";
-      version = "1.0";
+      version = "1.1.17205650";
       src = fetchurl {
-        url = "https://dl.google.com/android/cli/latest/linux_x86_64/android";
-        sha256 = "7d0f4b41e6511ab6eeeaec4b885442f02aded270cf83cb75f521aca2c03d593d";
+        url = "https://dl.google.com/android/cli/1.1.17205650/linux_x86_64/android";
+        hash = "sha256-nx8W1w+3t2CSB1AWGlHSuR+Cr2STsEuMBsbK2TjXvT0=";
       };
       dontUnpack = true;
       installPhase = ''

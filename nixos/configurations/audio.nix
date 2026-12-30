@@ -8,7 +8,8 @@
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
+    # jack.enable removed in 26.11 (deprecated: global LD_LIBRARY_PATH impurity).
+    # JACK clients, if ever needed, should run through the `pw-jack` wrapper.
     wireplumber.enable = true;
   };
 

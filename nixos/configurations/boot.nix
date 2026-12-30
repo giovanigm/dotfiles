@@ -1,7 +1,7 @@
 { config, pkgs, lib, inputs, ... }:
 
 let
-  grubTheme = inputs.distro-grub-themes.packages.${pkgs.system}.nixos-grub-theme;
+  grubTheme = inputs.distro-grub-themes.packages.${pkgs.stdenv.hostPlatform.system}.nixos-grub-theme;
 in
 {
   # ── GRUB (EFI) ─────────────────────────────────────────────

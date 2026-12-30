@@ -180,8 +180,14 @@ hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1 } } })
 hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
 
--- Default springs
-hl.curve("easy", { type = "spring", mass = 1, stiffness = 71.2633, dampening = 15.8273644 })
+-- Default springs. Up to hyprutils 0.13.x the spring integrator floored dt at
+-- 1/240 s per step while Hyprland ticks at >=1 ms, so springs ran ~4x faster
+-- than wall-clock; 0.14.x steps by real elapsed time. The upstream 0.57.2
+-- example values (238.1191 / 24.21279333) therefore still feel slower than
+-- the pre-upgrade preset (71.2633 / 15.8273644, ~0.25 s perceived then).
+-- 2500 / 100 (critically damped, ~0.27 s settle) restores that old feel.
+-- Only mass/stiffness/damping matter for springs; `speed` is ignored.
+hl.curve("easy", { type = "spring", mass = 1, stiffness = 2500, damping = 100 })
 
 hl.animation({ leaf = "global", enabled = true, speed = 10, bezier = "default" })
 hl.animation({ leaf = "border", enabled = true, speed = 5.39, bezier = "easeOutQuint" })

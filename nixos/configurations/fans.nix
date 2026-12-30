@@ -1,28 +1,6 @@
 { config, pkgs, lib, ... }:
 
 let
-  # ── it87 driver: rev with MMIO bridge for IT8689E ─────────
-  # nixpkgs pins frankcrawford/it87 at a9eb249 (2025-12-26), whose [it8689]
-  # entry lacks FEAT_BRIDGE_MMIO and whose `mmio` param defaults to false.
-  # Without the MMIO bridge the chip is not detected at all on this board.
-  # Rev 490f76f (2026-07-24) adds FEAT_BRIDGE_MMIO and flips the default to
-  # mmio=true; upstream's README calls the MMIO bridge "necessary for fan
-  # control with newer Gigabyte motherboards".
-  #
-  # `name` is recomputed explicitly: upstream builds it inside a `rec` block as
-  # "${pname}-${version}-${kernel.version}", so overriding `version` alone would
-  # leave the derivation still labelled 2025-12-26 and hide that the pin moved.
-  it87 = config.boot.kernelPackages.it87.overrideAttrs (old: rec {
-    version = "unstable-2026-07-24";
-    name = "${old.pname}-${version}-${config.boot.kernelPackages.kernel.version}";
-    src = pkgs.fetchFromGitHub {
-      owner = "frankcrawford";
-      repo = "it87";
-      rev = "490f76f61900c163fac5328506c49969bd716dc6";
-      hash = "sha256-f+Tbyapfz0zuD0CGmb3TucqVeSF6OJL9V5MBMlkHsbw=";
-    };
-  });
-
   # ── Quiet mode ────────────────────────────────────────────
   # This board does NOT honour the PWM duty register: writes to pwmN,
   # pwmN_auto_start, pwmN_auto_slope and pwmN_auto_point*_temp are all accepted
@@ -65,11 +43,14 @@ in
   # ── Fan control: IT8689E Super I/O ────────────────────────
   # The in-tree it87 driver only covers IT8705F/IT871xF/IT872xF, so it never
   # binds to this board's IT8689E and no pwm* channels are created at all.
-  boot.extraModulePackages = [ it87 ];
+  # nixpkgs 26.11's it87 (frankcrawford/it87 unstable-2026-08-25) already has
+  # the it8689 entry with FEAT_BRIDGE_MMIO and mmio=true by default, so the
+  # previously pinned override is no longer needed.
+  boot.extraModulePackages = [ config.boot.kernelPackages.it87 ];
   boot.kernelModules = [ "it87" ];
 
   # Module parameters must live here — boot.kernelModules takes bare names only.
-  #   mmio=1                     already the default at this rev; explicit so a
+  #   mmio=1                     already the default in this rev; explicit so a
   #                              future rev bump can't silently disable it.
   #   ignore_resource_conflict=1 ACPI claims the Super-I/O ports on Gigabyte
   #                              boards, which otherwise fails the probe.

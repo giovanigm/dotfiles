@@ -8,16 +8,20 @@
   home.homeDirectory = "/home/giovani";
   home.stateVersion = "26.05";
 
-  # ── DankMaterialShell — all-in-one shell (bar, launcher, lock, idle) ──
+  # ── Dux Shell (DMS 2.x) — all-in-one shell (bar, launcher, lock, idle) ──
+  # Flake module still exposes programs.dank-material-shell; DMS 2.0 migrates
+  # the old ~/.config/DankMaterialShell dir to ~/.config/dms on first start
+  # (leaving a compat symlink at the old path).
   programs.dank-material-shell = {
     enable = true;
     systemd.enable = true; # dms.service bound to graphical-session.target (UWSM)
     enableDynamicTheming = false; # matugen can't sample the mpvpaper video wallpaper
-    # No settings declared: DMS's Settings GUI owns ~/.config/DankMaterialShell/settings.json
+    # No settings declared: DMS's Settings GUI owns ~/.config/dms/settings.json
   };
 
   # ── Cursor theme (Breeze Dark) ───────────────────────────
   home.pointerCursor = {
+    enable = true;
     gtk.enable = true;
     name = "breeze_cursors";
     package = pkgs.kdePackages.breeze;

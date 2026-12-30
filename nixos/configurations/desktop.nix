@@ -3,13 +3,15 @@
 {
   services.xserver.enable = true;
 
-  # ── Login: greetd + DMS greeter (replaces SDDM, qylock removed) ──
-  # DankGreeter: DMS-look login screen. The nixpkgs module wires greetd
-  # itself (dms-greeter user, cache dir, PAM, fonts) and syncs the DMS
-  # theme/settings/wallpaper from configHome. qylock is fully removed —
-  # DMS owns the lock screen (dms-lock.sh bind in hyprland.lua).
+  # ── Login: greetd + Dux greeter (replaces SDDM, qylock removed) ──
+  # Dux Greeter (formerly DankGreeter/DMS greeter; renamed in nixpkgs 26.11):
+  # DMS-look login screen. The nixpkgs module wires greetd itself (dms-greeter
+  # user, cache dir, PAM, fonts) and syncs the DMS theme/settings/wallpaper
+  # from configHome (~/.config/dms and the legacy DankMaterialShell dirs).
+  # qylock is fully removed — DMS owns the lock screen (dms-lock.sh bind in
+  # hyprland.lua).
   services.displayManager.sddm.enable = false;
-  services.displayManager.dms-greeter = {
+  services.displayManager.dux-greeter = {
     enable = true;
     compositor.name = "hyprland"; # niri | hyprland | sway — hyprland is proven on this NVIDIA box
     configHome = "/home/giovani"; # copy DMS settings/theme/wallpaper into the greeter

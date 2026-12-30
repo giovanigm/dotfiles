@@ -12,7 +12,7 @@
 {
   # ── Global runtimes + package managers ────────────────────
   environment.systemPackages = with pkgs; [
-    # Python 3.13 (default) → provides `python3` / `python3.13`.
+    # Python 3.14 (default in nixpkgs 26.11) → provides `python3` / `python3.14`.
     # nixpkgs ships a PEP 668 EXTERNALLY-MANAGED marker, so `pip install`
     # outside a venv fails by design. Use uv (in home/sdks.nix) for pip-style installs.
     python3

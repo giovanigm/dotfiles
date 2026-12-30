@@ -28,9 +28,12 @@
 
   # ── Sushi video preview: fix OpenGL init on NVIDIA + Wayland ─
   # Sushi runs as a D-Bus service, so shell env vars don't reach it.
-  systemd.user.extraConfig = ''
-    DefaultEnvironment=GDK_GL=gles SUSHI_USE_GST_GTKSINK=1
-  '';
+  # (systemd.user.extraConfig was removed in NixOS 26.11 — use the
+  # structured user.conf settings; each list item becomes a DefaultEnvironment= line.)
+  systemd.user.settings.Manager.DefaultEnvironment = [
+    "GDK_GL=gles"
+    "SUSHI_USE_GST_GTKSINK=1"
+  ];
 
   # ── Impermanence: recreate /etc/nixos symlink on boot ────
   systemd.tmpfiles.rules = [
