@@ -44,6 +44,22 @@ deploy:
 	fi; \
 	ln -sfn "$$statusline_src" "$$statusline_link"; \
 	echo "statusline.sh → $$statusline_link"
+	@# Symlink .claude/hooks/* (per-file, creates ~/.claude/hooks)
+	@if [ -d "$(CURDIR)/.claude/hooks" ]; then \
+		mkdir -p $(HOME)/.claude/hooks; \
+		for f in $(CURDIR)/.claude/hooks/*; do \
+			hook="$$(basename "$$f")"; \
+			link="$(HOME)/.claude/hooks/$$hook"; \
+			if [ -L "$$link" ]; then \
+				rm "$$link"; \
+			elif [ -f "$$link" ] || [ -d "$$link" ]; then \
+				echo "Backing up $$link → $${link}.bak"; \
+				mv "$$link" "$${link}.bak"; \
+			fi; \
+			ln -sfn "$$f" "$$link"; \
+			echo "claude hook $$hook → $$link"; \
+		done; \
+	fi
 	@# Symlink .local/bin scripts (per-file, preserves existing files in ~/.local/bin)
 	@mkdir -p $(HOME)/.local/bin
 	@for f in $(CURDIR)/.local/bin/*; do \

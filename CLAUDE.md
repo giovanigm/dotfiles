@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Overview
 
 This is a **dotfiles repository** — not an application. It manages user configuration for a NixOS workstation with Hyprland, Neovim, Quickshell, Ghostty, and other tools. Deployment works through two independent mechanisms:
-- **`make deploy`** — symlinks `.zshrc` to `~/.zshrc`, `.XCompose` to `~/.XCompose`, `.claude/statusline.sh` to `~/.claude/statusline.sh`, every file under `.local/bin/` into `~/.local/bin/`, and every directory under `.config/` into `~/.config/`, backing up existing files
+- **`make deploy`** — symlinks `.zshrc` to `~/.zshrc`, `.XCompose` to `~/.XCompose`, `.claude/statusline.sh` to `~/.claude/statusline.sh`, every file under `.claude/hooks/` into `~/.claude/hooks/`, every file under `.local/bin/` into `~/.local/bin/`, and every directory under `.config/` into `~/.config/`, backing up existing files
 - **`nixos-rebuild-switch`** — shell function (in `.zshrc`) that runs `sudo nixos-rebuild switch --flake /etc/nixos#nixos`
 
 The NixOS system directory (`nixos/`) is also symlinked from `/etc/nixos` via a systemd tmpfiles rule (set in `configurations/system.nix`).
@@ -14,7 +14,7 @@ The NixOS system directory (`nixos/`) is also symlinked from `/etc/nixos` via a 
 
 | Command | What it does | Where |
 |---------|-------------|-------|
-| `make deploy` | Symlink `.zshrc`, `.XCompose`, `.claude/statusline.sh`, `.local/bin/*`, and all `.config/*` dirs (backups existing) | Makefile |
+| `make deploy` | Symlink `.zshrc`, `.XCompose`, `.claude/statusline.sh`, `.claude/hooks/*`, `.local/bin/*`, and all `.config/*` dirs (backups existing) | Makefile |
 | `make setup-nixos` | One-time setup: symlink `/etc/nixos` → repo | Makefile |
 | `nixos-rebuild-switch` | Rebuild and switch NixOS system | `.zshrc` |
 | `nixos-rebuild-boot` | Rebuild NixOS and update boot entries (no live switch) | `.zshrc` |
@@ -66,7 +66,7 @@ There are no tests, no linting, no build step — this is purely configuration f
 
 ### Dotfiles (`make deploy`)
 
-The `Makefile` symlinks `.zshrc` to `~/.zshrc`, `.XCompose` to `~/.XCompose`, `.claude/statusline.sh` to `~/.claude/statusline.sh`, iterates over `.local/bin/*` to create per-file symlinks in `~/.local/bin/`, and iterates over `.config/*` to create symlinks in `~/.config/` (with a special case: the DMS-owned config dir is skipped and only its `plugins/*` linked individually; DMS 2.x now owns `~/.config/dms` and migrates/links the legacy `~/.config/DankMaterialShell`, so the Makefile special case still names the legacy dir — extend it to `dms` if a `.config/dms` dir is ever added to the repo). Each subdirectory is a standalone app config:
+The `Makefile` symlinks `.zshrc` to `~/.zshrc`, `.XCompose` to `~/.XCompose`, `.claude/statusline.sh` to `~/.claude/statusline.sh`, iterates over `.claude/hooks/*` to create per-file symlinks in `~/.claude/hooks/`, iterates over `.local/bin/*` to create per-file symlinks in `~/.local/bin/`, and iterates over `.config/*` to create symlinks in `~/.config/` (with a special case: the DMS-owned config dir is skipped and only its `plugins/*` linked individually; DMS 2.x now owns `~/.config/dms` and migrates/links the legacy `~/.config/DankMaterialShell`, so the Makefile special case still names the legacy dir — extend it to `dms` if a `.config/dms` dir is ever added to the repo). Each subdirectory is a standalone app config:
 
 - **`.local/bin/set-wallpaper`** — Unified wallpaper manager. Sets images via awww, videos via mpvpaper, or picks random images from a directory. `--next` cycles wallpapers, `--last` reapplies the last wallpaper (used on Hyprland login and lock/unlock), `--suspend`/`--resume` handle the screen-lock lifecycle (fixes mpvpaper freezing after lock/unlock).
 - **`.local/bin/disk-report`** — Disk usage analysis. No args: system overview (df on key mounts, largest dirs under `/persist` and `/mnt/emuladores`, `/nix/store` size + `nix-collect-garbage --dry-run`, biggest files). With `[-d N] [-n N] <dir>`: total + largest entries of a directory. One `/persist` walk counts everything once since `/home` and `/nix` are binds of dirs inside it; probes `/mnt/emuladores` without triggering its automount.
@@ -76,6 +76,7 @@ The `Makefile` symlinks `.zshrc` to `~/.zshrc`, `.XCompose` to `~/.XCompose`, `.
 - **`.config/wezterm/`** — Legacy terminal config (maximized, Github Dark theme, font-size 16).
 - **`.config/yay/`** — AUR helper security hooks. Scans PKGBUILDs for dangerous patterns (curl | bash, rm -rf /, chmod 777), flags SKIP checksums, warns about unfamiliar source domains, and logs all installs.
 - **`.claude/statusline.sh`** — Claude Code statusline. Renders folder, git branch, model name, token usage, and credits in the terminal status bar. Catppuccin Mocha themed.
+- **`.claude/hooks/nixos-env-check.sh`** — Claude Code `UserPromptSubmit` hook (registered in `~/.claude/settings.json`). On every user message injects a `<nixos-env-check>` block into Claude's context: active NixOS generation + latest built generation, `nixos-version`, active system store path, boot time/uptime/`boot_id`, login session id/type/start time, and `reboot` / `logout` / `generation_change` flags vs the previous message (state kept per Claude session and globally in `~/.cache/claude/nixos-env-*.state`). This is how Claude knows about a reboot or generation switch without the user having to say so — re-verify running services/processes when a flag is `yes`.
 - **`.XCompose`** — Compose table override so `'+c` produces `ç` on the us alt-intl layout (see Known quirks below). Loaded by fcitx5 via libxkbcommon.
 
 ### Key conventions
