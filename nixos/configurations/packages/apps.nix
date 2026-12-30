@@ -2,6 +2,10 @@
 
 { config, pkgs, lib, inputs, ... }:
 
+let
+  inherit (pkgs.stdenv.hostPlatform) system;
+  master = inputs.nixpkgs-master.legacyPackages.${system};
+in
 {
   # ── GUI Applications ──────────────────────────────────────
   environment.systemPackages = with pkgs; [
@@ -27,6 +31,7 @@
     vlc
     steam
     cemu
+    master.godot_4_8 # Godot 4.8 game engine (nixpkgs-master; pinado 26.11 ainda tem 4.7.2)
     mangohud         # GPU/CPU overlay for games & emulators (toggle: Shift_R+F9)
     gimp
     qbittorrent
