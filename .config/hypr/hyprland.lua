@@ -270,6 +270,10 @@ hl.config({
 		kb_rules = "",
 
 		follow_mouse = 0,
+		-- Despite follow_mouse = 0, the default (1) still switches focus on hover
+		-- when crossing between a floating dialog and its tiled parent window.
+		-- 0 = focus changes only on click / keybind.
+		float_switch_override_focus = 0,
 
 		sensitivity = 0, -- -1.0 - 1.0, 0 means no modification.
 
